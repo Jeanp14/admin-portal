@@ -1,24 +1,249 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "My Schedule — Northgate Academy" },
+      {
+        name: "description",
+        content:
+          "Your weekly class schedule at Northgate Academy: today's classes, rooms, teachers, and what's up next.",
+      },
+      { property: "og:title", content: "My Schedule — Northgate Academy" },
+      {
+        property: "og:description",
+        content:
+          "Your weekly class schedule at Northgate Academy: today's classes, rooms, teachers, and what's up next.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SchedulePage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type ClassSession = {
+  subject: string;
+  teacher: string;
+  room: string;
+  start: string;
+  end: string;
+  color: "mint" | "amber" | "rose" | "brand" | "violet";
+};
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+type Day = (typeof DAYS)[number];
+
+const SCHEDULE: Record<Day, ClassSession[]> = {
+  Mon: [
+    { subject: "Calculus II", teacher: "Mr. Reyes", room: "Room 302", start: "08:00", end: "08:50", color: "mint" },
+    { subject: "World Literature", teacher: "Ms. Okafor", room: "Room 108", start: "09:00", end: "09:50", color: "brand" },
+    { subject: "Advanced Chemistry", teacher: "Dr. Elena Vance", room: "Room 214", start: "10:15", end: "11:20", color: "violet" },
+    { subject: "Physical Education", teacher: "Coach Diaz", room: "Main Gym", start: "13:00", end: "13:50", color: "amber" },
+  ],
+  Tue: [
+    { subject: "World Literature", teacher: "Ms. Okafor", room: "Room 108", start: "08:00", end: "08:50", color: "brand" },
+    { subject: "Calculus II", teacher: "Mr. Reyes", room: "Room 302", start: "09:00", end: "09:50", color: "mint" },
+    { subject: "Art History", teacher: "Ms. Laurent", room: "Room 210", start: "10:15", end: "11:20", color: "rose" },
+  ],
+  Wed: [
+    { subject: "Advanced Chemistry", teacher: "Dr. Elena Vance", room: "Room 214", start: "08:00", end: "08:50", color: "violet" },
+    { subject: "Calculus II", teacher: "Mr. Reyes", room: "Room 302", start: "09:00", end: "09:50", color: "mint" },
+    { subject: "Computer Science", teacher: "Mr. Ito", room: "Lab 2", start: "10:15", end: "11:20", color: "brand" },
+    { subject: "Robotics Club", teacher: "Ms. Okafor", room: "Lab 4", start: "16:45", end: "17:30", color: "rose" },
+  ],
+  Thu: [
+    { subject: "World Literature", teacher: "Ms. Okafor", room: "Room 108", start: "08:30", end: "09:20", color: "brand" },
+    { subject: "Advanced Chemistry", teacher: "Dr. Elena Vance", room: "Room 214", start: "10:15", end: "11:20", color: "violet" },
+    { subject: "Calculus II", teacher: "Mr. Reyes", room: "Room 302", start: "13:00", end: "13:50", color: "mint" },
+    { subject: "Varsity Basketball", teacher: "Coach Diaz", room: "Main Gym", start: "15:30", end: "16:30", color: "amber" },
+    { subject: "Robotics Club", teacher: "Ms. Okafor", room: "Lab 4", start: "16:45", end: "17:30", color: "rose" },
+  ],
+  Fri: [
+    { subject: "Calculus II", teacher: "Mr. Reyes", room: "Room 302", start: "08:00", end: "08:50", color: "mint" },
+    { subject: "Art History", teacher: "Ms. Laurent", room: "Room 210", start: "09:00", end: "09:50", color: "rose" },
+    { subject: "World Literature", teacher: "Ms. Okafor", room: "Room 108", start: "10:15", end: "11:20", color: "brand" },
+  ],
+  Sat: [],
+};
+
+const COLOR_BAR: Record<ClassSession["color"], string> = {
+  mint: "bg-mint/70",
+  amber: "bg-amber/70",
+  rose: "bg-rose/70",
+  brand: "bg-brand/70",
+  violet: "bg-violet/70",
+};
+
+const GREETINGS: Record<Day, string> = {
+  Mon: "Monday",
+  Tue: "Tuesday",
+  Wed: "Wednesday",
+  Thu: "Thursday",
+  Fri: "Friday",
+  Sat: "Saturday",
+};
+
+function SchedulePage() {
+  const [day, setDay] = useState<Day>("Thu");
+  const classes = SCHEDULE[day];
+  const current = classes[1];
+  const upNext = classes[2];
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background font-sans text-foreground antialiased">
+      <div className="ambient-glow pointer-events-none fixed inset-0 -z-10" />
+      <div className="mx-auto max-w-md px-4 pt-6 pb-28">
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/45">
+              Northgate Academy
+            </p>
+            <h1 className="mt-1 text-2xl leading-tight font-extrabold">My Schedule</h1>
+            <p className="mt-1 text-xs text-foreground/50">
+              Good morning, Maya · {GREETINGS[day]}
+            </p>
+          </div>
+          <div className="relative size-11 shrink-0">
+            <div className="absolute inset-0 rounded-full border border-foreground/15 bg-foreground/5" />
+            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-brand/80 border-r-brand/40" />
+            <div className="absolute inset-[6px] grid place-items-center rounded-full bg-mint/15 outline-1 -outline-offset-1 outline-foreground/5">
+              <span className="text-[10px] font-bold text-foreground/70">MA</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Day pills */}
+        <div className="no-scrollbar -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4">
+          {DAYS.map((d) => (
+            <button
+              key={d}
+              onClick={() => setDay(d)}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                d === day
+                  ? "bg-foreground text-background shadow-sm"
+                  : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
+              )}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+
+        {classes.length === 0 ? (
+          <div className="glass-card-strong p-6 text-center">
+            <p className="text-lg font-extrabold">No classes today</p>
+            <p className="mt-1 text-sm text-foreground/55">
+              Enjoy your {GREETINGS[day]} — the weekend is yours.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Now in progress */}
+            {current && (
+              <div className="glass-card-strong relative mb-4 overflow-hidden p-5">
+                <div className="pointer-events-none absolute -top-12 -right-8 size-40 rounded-full bg-brand/25 blur-2xl" />
+                <div className="pointer-events-none absolute -bottom-14 -left-10 size-36 rounded-full bg-violet/25 blur-2xl" />
+                <div className="relative mb-3 flex items-center justify-between">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-foreground/50">
+                    Now in progress
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose/15 px-2.5 py-1 text-[10px] font-semibold text-rose">
+                    <span className="size-1.5 rounded-full bg-rose" />
+                    Live
+                  </span>
+                </div>
+                <h2 className="relative text-2xl leading-tight font-extrabold">{current.subject}</h2>
+                <p className="relative mt-1 text-sm text-foreground/60">
+                  {current.room} · {current.teacher}
+                </p>
+                <div className="relative mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
+                  <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-brand to-violet" />
+                </div>
+                <div className="relative mt-2 flex justify-between text-[11px] font-medium text-foreground/55">
+                  <span>
+                    {current.start} — {current.end}
+                  </span>
+                  <span>42 min left</span>
+                </div>
+              </div>
+            )}
+
+            {/* Bento stats */}
+            <div className="mb-4 grid grid-cols-2 gap-3">
+              <div className="glass-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/45">
+                  Up next
+                </p>
+                <p className="mt-1 text-[11px] text-foreground/40">{upNext?.start ?? "—"}</p>
+                <p className="mt-1 text-base leading-snug font-bold">
+                  {upNext?.subject ?? "All done"}
+                </p>
+                <p className="mt-1 text-xs text-foreground/55">
+                  {upNext ? `${upNext.room} · ${upNext.teacher}` : "No more classes"}
+                </p>
+              </div>
+              <div className="glass-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/45">
+                  Today
+                </p>
+                <p className="mt-1 text-[11px] text-foreground/40">Classes left</p>
+                <p className="mt-1 text-base leading-snug font-bold">
+                  {Math.max(classes.length - 2, 0)} sessions
+                </p>
+                <p className="mt-1 text-xs text-foreground/55">2 assignments due</p>
+              </div>
+            </div>
+
+            {/* Later today */}
+            <p className="mt-5 mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/45">
+              Later today
+            </p>
+            <div className="space-y-3">
+              {classes.slice(2).map((c) => (
+                <div key={c.subject + c.start} className="glass-card flex items-stretch gap-3 p-3.5">
+                  <div className={cn("w-1 rounded-full", COLOR_BAR[c.color])} />
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm leading-snug font-bold">{c.subject}</p>
+                      <span className="shrink-0 text-[11px] text-foreground/45">{c.start}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-foreground/55">
+                      {c.room} · {c.teacher}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {classes.slice(2).length === 0 && (
+                <div className="glass-card p-4 text-center text-sm text-foreground/55">
+                  Nothing else scheduled — you're free after this.
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Bottom nav */}
+      <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-foreground/10 bg-foreground/8 p-1.5 backdrop-blur-xl">
+        {["Schedule", "Grades", "Notices"].map((tab) => (
+          <button
+            key={tab}
+            className={cn(
+              "rounded-full px-4 py-2 text-xs font-semibold transition-colors",
+              tab === "Schedule"
+                ? "bg-foreground text-background"
+                : "text-foreground/55 hover:text-foreground/80",
+            )}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
