@@ -173,23 +173,41 @@ function SchedulePage() {
           </div>
         </div>
 
-        {/* Day pills */}
-        <div className="no-scrollbar -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4">
-          {DAYS.map((d) => (
-            <button
-              key={d}
-              onClick={() => setDay(d)}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                d === day
-                  ? "bg-foreground text-background shadow-sm"
-                  : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
-              )}
-            >
-              {d}
-            </button>
-          ))}
+        {/* Day pills + view toggle */}
+        <div className="mb-5 flex items-center gap-2">
+          <div className="no-scrollbar -mx-4 flex flex-1 gap-1.5 overflow-x-auto px-4">
+            {DAYS.map((d) => (
+              <button
+                key={d}
+                onClick={() => {
+                  setDay(d);
+                  setView("day");
+                }}
+                className={cn(
+                  "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  d === day && view === "day"
+                    ? "bg-foreground text-background shadow-sm"
+                    : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setView(view === "week" ? "day" : "week")}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              view === "week"
+                ? "bg-foreground text-background shadow-sm"
+                : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
+            )}
+          >
+            Week
+          </button>
         </div>
+
+        {view === "week" && <WeekGrid today={day} />}
 
         {classes.length === 0 ? (
           <div className="glass-card-strong p-6 text-center">
