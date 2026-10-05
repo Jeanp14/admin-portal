@@ -209,7 +209,7 @@ function SchedulePage() {
 
         {view === "week" && <WeekGrid today={day} />}
 
-        {classes.length === 0 ? (
+        {view === "week" ? null : classes.length === 0 ? (
           <div className="glass-card-strong p-6 text-center">
             <p className="text-lg font-extrabold">No classes today</p>
             <p className="mt-1 text-sm text-foreground/55">
