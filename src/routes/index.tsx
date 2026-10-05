@@ -86,8 +86,65 @@ const GREETINGS: Record<Day, string> = {
   Sat: "Saturday",
 };
 
+const HOURS = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
+
+const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"] as const;
+
+function weekCell(day: Day, hour: string): ClassSession | undefined {
+  return SCHEDULE[day].find((c) => c.start.slice(0, 2) === hour.slice(0, 2));
+}
+
+function WeekGrid({ today }: { today: Day }) {
+  return (
+    <div className="glass-card-strong overflow-hidden p-3">
+      <div className="grid grid-cols-[3rem_repeat(5,1fr)] gap-1">
+        <div />
+        {WEEK_DAYS.map((d) => (
+          <div
+            key={d}
+            className={cn(
+              "rounded-lg py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide",
+              d === today ? "bg-foreground text-background" : "text-foreground/55",
+            )}
+          >
+            {d}
+          </div>
+        ))}
+        {HOURS.map((h) => (
+          <div key={h} className="contents">
+            <div className="flex items-start justify-end pr-1.5 pt-1 text-[9px] font-medium text-foreground/40">
+              {h}
+            </div>
+            {WEEK_DAYS.map((d) => {
+              const c = weekCell(d, h);
+              return (
+                <div
+                  key={d + h}
+                  className={cn(
+                    "min-h-11 rounded-lg border border-foreground/8 p-1",
+                    c ? "bg-foreground/8" : "bg-foreground/[0.03]",
+                  )}
+                >
+                  {c && (
+                    <>
+                      <div className={cn("mb-0.5 h-0.5 w-4 rounded-full", COLOR_BAR[c.color])} />
+                      <p className="text-[9px] leading-tight font-bold">{c.subject}</p>
+                      <p className="text-[8px] leading-tight text-foreground/50">{c.room}</p>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SchedulePage() {
   const [day, setDay] = useState<Day>("Thu");
+  const [view, setView] = useState<"day" | "week">("day");
   const classes = SCHEDULE[day];
   const current = classes[1];
   const upNext = classes[2];
@@ -116,25 +173,43 @@ function SchedulePage() {
           </div>
         </div>
 
-        {/* Day pills */}
-        <div className="no-scrollbar -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4">
-          {DAYS.map((d) => (
-            <button
-              key={d}
-              onClick={() => setDay(d)}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                d === day
-                  ? "bg-foreground text-background shadow-sm"
-                  : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
-              )}
-            >
-              {d}
-            </button>
-          ))}
+        {/* Day pills + view toggle */}
+        <div className="mb-5 flex items-center gap-2">
+          <div className="no-scrollbar -mx-4 flex flex-1 gap-1.5 overflow-x-auto px-4">
+            {DAYS.map((d) => (
+              <button
+                key={d}
+                onClick={() => {
+                  setDay(d);
+                  setView("day");
+                }}
+                className={cn(
+                  "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  d === day && view === "day"
+                    ? "bg-foreground text-background shadow-sm"
+                    : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setView(view === "week" ? "day" : "week")}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              view === "week"
+                ? "bg-foreground text-background shadow-sm"
+                : "bg-foreground/8 text-foreground/55 hover:bg-foreground/12",
+            )}
+          >
+            Week
+          </button>
         </div>
 
-        {classes.length === 0 ? (
+        {view === "week" && <WeekGrid today={day} />}
+
+        {view === "week" ? null : classes.length === 0 ? (
           <div className="glass-card-strong p-6 text-center">
             <p className="text-lg font-extrabold">No classes today</p>
             <p className="mt-1 text-sm text-foreground/55">
