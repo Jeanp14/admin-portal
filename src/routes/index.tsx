@@ -145,6 +145,7 @@ function WeekGrid({ today }: { today: Day }) {
 function SchedulePage() {
   const [day, setDay] = useState<Day>("Thu");
   const [view, setView] = useState<"day" | "week">("day");
+  const [tab, setTab] = useState<"Schedule" | "Profile">("Schedule");
   const classes = SCHEDULE[day];
   const current = classes[1];
   const upNext = classes[2];
@@ -173,6 +174,7 @@ function SchedulePage() {
           </div>
         </div>
 
+        {tab === "Profile" ? <ProfileView /> : <>
         {/* Day pills + view toggle */}
         <div className="mb-5 flex items-center gap-2">
           <div className="no-scrollbar -mx-4 flex flex-1 gap-1.5 overflow-x-auto px-4">
@@ -301,23 +303,78 @@ function SchedulePage() {
             </div>
           </>
         )}
+        </>}
       </div>
 
       {/* Bottom nav */}
       <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-foreground/10 bg-foreground/8 p-1.5 backdrop-blur-xl">
-        {["Schedule", "Grades", "Notices"].map((tab) => (
+        {(["Schedule", "Profile"] as const).map((t) => (
           <button
-            key={tab}
+            key={t}
+            onClick={() => setTab(t)}
             className={cn(
               "rounded-full px-4 py-2 text-xs font-semibold transition-colors",
-              tab === "Schedule"
+              tab === t
                 ? "bg-foreground text-background"
                 : "text-foreground/55 hover:text-foreground/80",
             )}
           >
-            {tab}
+            {t}
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ProfileView() {
+  const stats = [
+    { label: "GPA", value: "3.86" },
+    { label: "Attendance", value: "97%" },
+    { label: "Credits", value: "42" },
+  ];
+  const info = [
+    { label: "Student ID", value: "NA-2027-0418" },
+    { label: "Grade", value: "11 · Homeroom 11B" },
+    { label: "Advisor", value: "Ms. Okafor" },
+    { label: "Email", value: "maya.anderson@northgate.edu" },
+    { label: "Guardian", value: "Laura Anderson · (416) 555-0192" },
+  ];
+  const clubs = ["Robotics Club", "Varsity Basketball", "Debate Society"];
+  return (
+    <div className="space-y-4">
+      <div className="glass-card-strong relative overflow-hidden p-6 text-center">
+        <div className="pointer-events-none absolute -top-12 -right-8 size-40 rounded-full bg-brand/25 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-14 -left-10 size-36 rounded-full bg-violet/25 blur-2xl" />
+        <div className="relative mx-auto grid size-20 place-items-center rounded-full border-2 border-brand/60 bg-mint/15">
+          <span className="text-xl font-extrabold text-foreground/80">MA</span>
+        </div>
+        <h2 className="relative mt-3 text-xl font-extrabold">Maya Anderson</h2>
+        <p className="relative text-sm text-foreground/55">Grade 11 · Class of 2027</p>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        {stats.map((s) => (
+          <div key={s.label} className="glass-card p-3 text-center">
+            <p className="text-lg font-extrabold">{s.value}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-foreground/45">{s.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="glass-card divide-y divide-foreground/8">
+        {info.map((i) => (
+          <div key={i.label} className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="text-xs text-foreground/50">{i.label}</span>
+            <span className="truncate text-right text-sm font-semibold">{i.value}</span>
+          </div>
+        ))}
+      </div>
+      <div>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/45">Activities</p>
+        <div className="flex flex-wrap gap-2">
+          {clubs.map((c) => (
+            <span key={c} className="rounded-full bg-foreground/8 px-3 py-1.5 text-xs font-semibold text-foreground/75">{c}</span>
+          ))}
+        </div>
       </div>
     </div>
   );
