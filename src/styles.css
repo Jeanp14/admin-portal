@@ -90,7 +90,7 @@
   .glass-card {
     background-color: oklch(1 0 0 / 5%);
     border: 1px solid oklch(1 0 0 / 10%);
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-sm);
   }
 
   .glass-card-strong {
