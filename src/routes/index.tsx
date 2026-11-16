@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { BookOpen, CalendarDays, ChevronRight, Clock3, GraduationCap, MapPin, UserRound, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Clock3, GraduationCap, MapPin, UserRound, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { ClassWorkSection } from "@/components/class-work";
 import type { ClassWork } from "@/lib/class-work";
 import { COLOR_BAR, DAYS, DAY_NAMES, getGroup, SCHEDULE, TEACHING_GROUPS, type Day, type TeachingGroup } from "@/lib/teacher-data";
+import { isToday, scheduleWeek, teachingDay, weekLabel } from "@/lib/schedule-dates";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -30,10 +32,21 @@ type Tab = (typeof NAV)[number]["label"];
 
 function TeacherPortal() {
   const [tab, setTab] = useState<Tab>("Schedule");
-  const [day, setDay] = useState<Day>("Thu");
+  const [day, setDay] = useState<Day>("Mon");
+  const [today, setToday] = useState<Date>();
+  const [weekOffset, setWeekOffset] = useState(0);
   const [view, setView] = useState<"day" | "week">("day");
   const [selectedGroup, setSelectedGroup] = useState<TeachingGroup>();
   const [classWork, setClassWork] = useState<ClassWork[]>([]);
+  useEffect(() => {
+    const now = new Date();
+    setToday(now);
+    setDay(teachingDay(now));
+    const timer = window.setInterval(() => setToday(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const weekDates = today ? scheduleWeek(today, weekOffset) : [];
+  const selectedDate = weekDates[DAYS.indexOf(day)];
   const classes = SCHEDULE[day];
   const teachingMinutes = classes.reduce((total, session) => {
     const minutes = (time: string) => { const [h = 0, m = 0] = time.split(":").map(Number); return h * 60 + m; };
@@ -54,9 +67,17 @@ function TeacherPortal() {
         <div className="mb-5 flex items-center gap-2 text-[10px] text-foreground/45"><GraduationCap className="size-3.5" /> Teacher portal <span className="ml-auto rounded-full border border-foreground/10 px-2 py-1">Sample data</span></div>
 
         {tab === "Schedule" && <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-foreground/65" aria-live="polite">{weekLabel(weekDates)}</p>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="icon" aria-label="Previous week" title="Previous week" onClick={() => setWeekOffset((offset) => offset - 1)}><ChevronLeft /></Button>
+              <Button variant="ghost" size="sm" onClick={() => { setWeekOffset(0); if (today) setDay(teachingDay(today)); }}>Today</Button>
+              <Button variant="ghost" size="icon" aria-label="Next week" title="Next week" onClick={() => setWeekOffset((offset) => offset + 1)}><ChevronRight /></Button>
+            </div>
+          </div>
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto no-scrollbar" aria-label="Teaching day">
-              {DAYS.map((d) => <Button key={d} variant="ghost" size="sm" aria-pressed={day === d && view === "day"} onClick={() => { setDay(d); setView("day"); }} className={cn("shrink-0 rounded-full px-2.5", day === d && view === "day" ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background" : "bg-foreground/5 text-foreground/55")}>{d}</Button>)}
+              {DAYS.map((d, index) => <Button key={d} variant="ghost" size="sm" aria-pressed={day === d && view === "day"} aria-current={isToday(weekDates[index], today) ? "date" : undefined} onClick={() => { setDay(d); setView("day"); }} className={cn("h-12 shrink-0 flex-col gap-0.5 rounded-full px-2.5", day === d && view === "day" ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background" : "bg-foreground/5 text-foreground/55")}><span>{d}</span><span className="text-[10px]">{weekDates[index] ? format(weekDates[index], "d") : "–"}</span></Button>)}
             </div>
             <Button variant="ghost" size="sm" aria-pressed={view === "week"} onClick={() => setView(view === "week" ? "day" : "week")} className={cn("rounded-full", view === "week" ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background" : "bg-foreground/5 text-foreground/55")}><CalendarDays /> Week</Button>
           </div>
@@ -65,7 +86,7 @@ function TeacherPortal() {
             <div className="overflow-x-auto rounded-lg border border-border bg-card">
               <div className="grid min-w-[580px] grid-cols-[3rem_repeat(5,minmax(0,1fr))] gap-1 p-3">
                 <div />
-                {DAYS.slice(0, 5).map((d) => <div key={d} className={cn("rounded-md py-2 text-center text-xs font-semibold", d === day ? "bg-foreground text-background" : "text-foreground/55")}>{d}</div>)}
+                {DAYS.slice(0, 5).map((d, index) => <div key={d} aria-current={isToday(weekDates[index], today) ? "date" : undefined} className={cn("rounded-md py-2 text-center text-xs font-semibold", isToday(weekDates[index], today) ? "bg-foreground text-background" : "text-foreground/55")}><span className="block">{d}</span><span className="mt-1 block text-[10px]">{weekDates[index] ? format(weekDates[index], "MMM d") : "–"}</span>{isToday(weekDates[index], today) && <span className="mt-1 block text-[9px]">Today</span>}</div>)}
                 {HOURS.map((hour) => <div key={hour} className="contents">
                   <div className="pt-2 text-[10px] text-foreground/45">{hour}</div>
                   {DAYS.slice(0, 5).map((d) => {
@@ -82,7 +103,7 @@ function TeacherPortal() {
               <div className="glass-card p-4"><p className="text-[10px] font-semibold text-foreground/50">{DAY_NAMES[day]} · Sessions</p><p className="mt-2 text-2xl font-extrabold">{classes.length}</p></div>
               <div className="glass-card p-4"><p className="text-[10px] font-semibold text-foreground/50">Teaching time</p><p className="mt-2 text-2xl font-extrabold">{Math.floor(teachingMinutes / 60)}<span className="mr-1 text-xs font-medium text-foreground/50">h</span> {teachingMinutes % 60}<span className="text-xs font-medium text-foreground/50">m</span></p></div>
             </div>
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold">{DAY_NAMES[day]}'s timetable</h2><Clock3 className="size-4 text-foreground/40" /></div>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold">{selectedDate ? format(selectedDate, "EEEE, MMM d") : DAY_NAMES[day]} · Timetable</h2><Clock3 className="size-4 text-foreground/40" /></div>
             {classes.length === 0 ? <div className="py-12 text-center"><CalendarDays className="mx-auto mb-3 size-8 text-mint" /><p className="font-bold">No teaching scheduled</p><p className="mt-2 text-sm text-foreground/50">Enjoy your {DAY_NAMES[day]}.</p></div> : <div className="space-y-3">
               {classes.map((session) => { const group = getGroup(session.groupId); return group ? <div key={session.start} className="glass-card flex gap-3 p-4">
                 <div className={cn("w-1 shrink-0 rounded-full", COLOR_BAR[group.color])} />

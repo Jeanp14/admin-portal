@@ -11,3 +11,4 @@
 
 - Keep teacher demonstration groups and sessions in a shared browser-safe data module so schedule and class details stay consistent.
 - Keep dated class-work validation in a browser-safe module and preview entries in portal React state only; Cloud is unavailable to enable in drafts, so do not imply persistent storage.
+- Calculate calendar weeks in a shared browser-safe date module using local dates; initialize the live clock after hydration to avoid server/client timezone mismatches.
