@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep teacher demonstration groups and sessions in a shared browser-safe data module so schedule and class details stay consistent.
