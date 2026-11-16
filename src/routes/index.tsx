@@ -4,6 +4,8 @@ import { BookOpen, CalendarDays, ChevronRight, Clock3, GraduationCap, MapPin, Us
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { ClassWorkSection } from "@/components/class-work";
+import type { ClassWork } from "@/lib/class-work";
 import { COLOR_BAR, DAYS, DAY_NAMES, getGroup, SCHEDULE, TEACHING_GROUPS, type Day, type TeachingGroup } from "@/lib/teacher-data";
 
 export const Route = createFileRoute("/")({
@@ -31,6 +33,7 @@ function TeacherPortal() {
   const [day, setDay] = useState<Day>("Thu");
   const [view, setView] = useState<"day" | "week">("day");
   const [selectedGroup, setSelectedGroup] = useState<TeachingGroup>();
+  const [classWork, setClassWork] = useState<ClassWork[]>([]);
   const classes = SCHEDULE[day];
   const teachingMinutes = classes.reduce((total, session) => {
     const minutes = (time: string) => { const [h = 0, m = 0] = time.split(":").map(Number); return h * 60 + m; };
@@ -114,6 +117,7 @@ function TeacherPortal() {
         <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
           <DialogHeader><DialogTitle className="pr-5">{selectedGroup?.subject}</DialogTitle><DialogDescription>{selectedGroup?.group}</DialogDescription></DialogHeader>
           {selectedGroup && <><div className="flex gap-4 text-sm text-foreground/65"><span>{selectedGroup.room}</span><span>{selectedGroup.students} students</span></div><div className="border-t border-border pt-4"><h3 className="text-xs font-semibold text-foreground/50">Lesson focus</h3><p className="mt-2 text-sm font-semibold">{selectedGroup.lesson}</p></div><div className="border-t border-border pt-4"><h3 className="mb-3 text-xs font-semibold text-foreground/50">Weekly sessions</h3><div className="space-y-2">{DAYS.flatMap((d) => SCHEDULE[d].filter((s) => s.groupId === selectedGroup.id).map((s) => <div key={d + s.start} className="flex justify-between gap-3 text-sm"><span>{DAY_NAMES[d]}</span><span className="text-foreground/65">{s.start} — {s.end}</span></div>))}</div></div></>}
+          {selectedGroup && <ClassWorkSection key={selectedGroup.id} group={selectedGroup} entries={classWork} onAdd={(entry) => setClassWork((previous) => [...previous, entry])} />}
         </DialogContent>
       </Dialog>
     </div>
