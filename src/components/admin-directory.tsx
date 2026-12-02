@@ -58,7 +58,7 @@ const INITIAL_CLASSES: ScheduledClass[] = [
 
 const HOURS = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
 type AdminView = "directory" | "courses" | "schedule";
-type AdminDialog = PersonKind | "course" | "schedule" | null;
+type AdminDialog = PersonKind | "course" | "schedule" | "edit-schedule" | null;
 
 const selectClassName = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -71,6 +71,8 @@ export function AdminDirectory() {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<AdminDialog>(null);
   const [preferredCourseId, setPreferredCourseId] = useState("");
+  const [editingClassId, setEditingClassId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const teachers = people.filter((person) => person.kind === "teacher");
@@ -81,6 +83,12 @@ export function AdminDirectory() {
     setError("");
     setPreferredCourseId(courseId);
     setDialog(next);
+  }
+
+  function openScheduleEdit(item: ScheduledClass) {
+    setError("");
+    setEditingClassId(item.id);
+    setDialog("edit-schedule");
   }
 
   function changeView(next: AdminView) {
@@ -144,6 +152,35 @@ export function AdminDirectory() {
       setView("schedule");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to schedule this class.");
+    }
+  }
+
+  function submitScheduleEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const current = classes.find((item) => item.id === editingClassId);
+    if (!current) return;
+    try {
+      const updated = scheduleCourse(
+        {
+          courseId: String(data.get("courseId") ?? ""),
+          teacherId: String(data.get("teacherId") ?? ""),
+          day: String(data.get("day") ?? "") as SchoolDay,
+          start: String(data.get("start") ?? ""),
+          end: String(data.get("end") ?? ""),
+          room: String(data.get("room") ?? ""),
+        },
+        courses,
+        people,
+        classes.filter((item) => item.id !== current.id),
+      );
+      setClasses((previous) => previous.map((item) => item.id === current.id ? { ...updated, id: current.id } : item));
+      const course = courses.find((item) => item.id === updated.courseId);
+      setNotice(`${course?.name ?? "Class"} updated for ${updated.day} at ${updated.start}.`);
+      setDialog(null);
+      setEditingClassId(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to update this class.");
     }
   }
 
@@ -233,11 +270,11 @@ export function AdminDirectory() {
                     {cellClasses.map((item) => {
                       const course = courses.find((entry) => entry.id === item.courseId);
                       const teacher = people.find((entry) => entry.id === item.teacherId);
-                      return <article key={item.id} className="rounded-lg border border-mint/25 bg-mint/10 p-2.5">
-                        <p className="text-xs font-bold text-mint">{course?.name ?? "Unknown course"}</p>
-                        <p className="mt-1 text-[10px] text-muted-foreground">{course?.code}</p>
-                        <div className="mt-2 space-y-1 text-[10px] text-foreground/80"><p className="flex items-center gap-1"><Clock3 className="size-3 shrink-0 text-mint" />{item.start}–{item.end}</p><p className="flex items-center gap-1"><UserRound className="size-3 shrink-0 text-mint" />{teacher?.name ?? "Unassigned"}</p><p className="flex items-center gap-1"><MapPin className="size-3 shrink-0 text-mint" />{item.room}</p></div>
-                      </article>;
+                      return <button key={item.id} type="button" onClick={() => openScheduleEdit(item)} aria-label={`Edit ${course?.name ?? "unknown course"} on ${item.day}`} className="block w-full rounded-lg border border-mint/25 bg-mint/10 p-2.5 text-left transition-colors hover:border-mint/60 hover:bg-mint/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint">
+                        <span className="block text-xs font-bold text-mint">{course?.name ?? "Unknown course"}</span>
+                        <span className="mt-1 block text-[10px] text-muted-foreground">{course?.code}</span>
+                        <span className="mt-2 block space-y-1 text-[10px] text-foreground/80"><span className="flex items-center gap-1"><Clock3 className="size-3 shrink-0 text-mint" />{item.start}–{item.end}</span><span className="flex items-center gap-1"><UserRound className="size-3 shrink-0 text-mint" />{teacher?.name ?? "Unassigned"}</span><span className="flex items-center gap-1"><MapPin className="size-3 shrink-0 text-mint" />{item.room}</span></span>
+                      </button>;
                     })}
                   </div>;
                 })}
@@ -247,6 +284,21 @@ export function AdminDirectory() {
           <p className="mt-3 text-xs text-muted-foreground md:hidden">Swipe across the timetable to see the full week.</p>
         </section>}
       </main>
+
+      <Dialog open={selectedCourseId !== null} onOpenChange={(open) => { if (!open) setSelectedCourseId(null); }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          {(() => {
+            const course = courses.find((entry) => entry.id === selectedCourseId);
+            const meetings = classes.filter((item) => item.courseId === selectedCourseId).sort((a, b) => SCHOOL_DAYS.indexOf(a.day) - SCHOOL_DAYS.indexOf(b.day) || a.start.localeCompare(b.start));
+            return <><DialogHeader><DialogTitle>{course?.name ?? "Course details"}</DialogTitle><DialogDescription>{course ? `${course.code} · ${course.department}` : "Course information"}</DialogDescription></DialogHeader>
+              <div className="space-y-3">{meetings.length ? meetings.map((meeting) => {
+                const teacher = people.find((person) => person.id === meeting.teacherId);
+                return <div key={meeting.id} className="rounded-lg border border-border p-3"><p className="font-semibold">{meeting.day}</p><p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" />{meeting.start}–{meeting.end}</p><p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><UserRound className="size-4" />{teacher?.name ?? "Unassigned"}</p><p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4" />{meeting.room}</p></div>;
+              }) : <p className="text-sm text-muted-foreground">No meetings are scheduled for this course yet.</p>}</div>
+            </>;
+          })()}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={dialog === "student" || dialog === "teacher"} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
@@ -285,6 +337,26 @@ export function AdminDirectory() {
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end gap-2 border-t border-border pt-4"><Button type="button" variant="ghost" onClick={() => setDialog(null)}>Cancel</Button><Button type="submit" className="bg-mint text-background hover:bg-mint/90"><CalendarDays />Add to schedule</Button></div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialog === "edit-schedule"} onOpenChange={(open) => { if (!open) { setDialog(null); setEditingClassId(null); } }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          {(() => {
+            const meeting = classes.find((item) => item.id === editingClassId);
+            if (!meeting) return null;
+            return <>
+              <DialogHeader><DialogTitle>Modify scheduled class</DialogTitle><DialogDescription>Changes are preview only and reset when this page reloads.</DialogDescription></DialogHeader>
+              <form key={meeting.id} onSubmit={submitScheduleEdit} className="space-y-5">
+                <div className="space-y-2"><label htmlFor="edit-schedule-course" className="text-sm font-medium">Course</label><select id="edit-schedule-course" name="courseId" required defaultValue={meeting.courseId} className={selectClassName}><option value="" disabled>Select a course</option>{courses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.name}</option>)}</select></div>
+                <div className="space-y-2"><label htmlFor="edit-schedule-teacher" className="text-sm font-medium">Assigned teacher</label><select id="edit-schedule-teacher" name="teacherId" required defaultValue={meeting.teacherId} className={selectClassName}><option value="" disabled>Select a teacher</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · {teacher.assignment}</option>)}</select></div>
+                <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><label htmlFor="edit-schedule-day" className="text-sm font-medium">Day</label><select id="edit-schedule-day" name="day" required defaultValue={meeting.day} className={selectClassName}>{SCHOOL_DAYS.map((day) => <option key={day} value={day}>{day}</option>)}</select></div><div className="space-y-2"><label htmlFor="edit-schedule-room" className="text-sm font-medium">Room</label><Input id="edit-schedule-room" name="room" required maxLength={100} defaultValue={meeting.room} /></div></div>
+                <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><label htmlFor="edit-schedule-start" className="text-sm font-medium">Starts</label><Input id="edit-schedule-start" name="start" type="time" required defaultValue={meeting.start} /></div><div className="space-y-2"><label htmlFor="edit-schedule-end" className="text-sm font-medium">Ends</label><Input id="edit-schedule-end" name="end" type="time" required defaultValue={meeting.end} /></div></div>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <div className="flex justify-end gap-2 border-t border-border pt-4"><Button type="button" variant="ghost" onClick={() => { setDialog(null); setEditingClassId(null); }}>Cancel</Button><Button type="submit" className="bg-mint text-background hover:bg-mint/90">Save changes</Button></div>
+              </form>
+            </>;
+          })()}
         </DialogContent>
       </Dialog>
     </div>
